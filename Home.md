@@ -3,6 +3,48 @@
 기준일: 2026-02-19  
 기준 코드: 현재 `main`/HEAD
 
+```mermaid
+flowchart TB
+    subgraph Client["클라이언트"]
+        WEB[Web App]
+    end
+
+    subgraph App["Application"]
+        API[API Server]
+        WORKER[Worker Server]
+    end
+
+    subgraph Data["Data Stores"]
+        MYSQL[(MySQL)]
+        S3[(S3)]
+        QDRANT[(Qdrant)]
+    end
+
+    subgraph MQ["Queue"]
+        KAFKA[Kafka]
+    end
+
+    subgraph External["External Services"]
+        GOOGLE[Google OAuth]
+        OPENAI[OpenAI API]
+    end
+
+    WEB -->|HTTPS| API
+    API <-->|OAuth 2.0| GOOGLE
+    API -->|파일 저장/조회| S3
+    API -->|메타데이터/히스토리| MYSQL
+    API -->|임베딩 작업 발행| KAFKA
+    KAFKA -->|작업 수신| WORKER
+    WORKER -->|파일 읽기| S3
+    WORKER -->|상태 업데이트| MYSQL
+    WORKER -->|벡터 저장| QDRANT
+    API -->|벡터 검색| QDRANT
+    API -->|임베딩/답변 요청| OPENAI
+    WORKER -->|임베딩 요청| OPENAI
+```
+
+---
+
 ## 1. 서비스 개요
 
 내가 올린 문서 기반으로 AI가 답을 찾아주고, 출처까지 알려주는 개인 문서 검색 서비스
@@ -163,48 +205,6 @@
 |-----------|------|
 | Worker | 문서 임베딩 (`text-embedding-3-small`) |
 | API 서버 | 질문 임베딩 + 답변 생성 (`gpt-4o-mini`) |
-
-#### 컴포넌트 다이어그램
-
-```mermaid
-flowchart TB
-    subgraph Client["클라이언트"]
-        WEB[Web App]
-    end
-
-    subgraph App["Application"]
-        API[API Server]
-        WORKER[Worker Server]
-    end
-
-    subgraph Data["Data Stores"]
-        MYSQL[(MySQL)]
-        S3[(S3)]
-        QDRANT[(Qdrant)]
-    end
-
-    subgraph MQ["Queue"]
-        KAFKA[Kafka]
-    end
-
-    subgraph External["External Services"]
-        GOOGLE[Google OAuth]
-        OPENAI[OpenAI API]
-    end
-
-    WEB -->|HTTPS| API
-    API <-->|OAuth 2.0| GOOGLE
-    API -->|파일 저장/조회| S3
-    API -->|메타데이터/히스토리| MYSQL
-    API -->|임베딩 작업 발행| KAFKA
-    KAFKA -->|작업 수신| WORKER
-    WORKER -->|파일 읽기| S3
-    WORKER -->|상태 업데이트| MYSQL
-    WORKER -->|벡터 저장| QDRANT
-    API -->|벡터 검색| QDRANT
-    API -->|임베딩/답변 요청| OPENAI
-    WORKER -->|임베딩 요청| OPENAI
-```
 
 ### 3.2 핵심 워크플로우
 
